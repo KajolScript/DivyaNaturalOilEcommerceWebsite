@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #f1f8ee;
+  --color-brand-100: #ddefd5;
+  --color-brand-200: #bfe0b0;
+  --color-brand-300: #93c97e;
+  --color-brand-500: #4b9638; /* logo green — accents & large text */
+  --color-brand-600: #3d7f2d;
+  --color-brand-700: #2f6b22; /* AA text/buttons on white & ivory */
+  --color-brand-800: #24521a;
+  --color-brand-900: #1a3c13;
+  --color-sun-100: #fffbc2;
+  --color-sun-300: #fbf466;
+  --color-sun-400: #f5ec00; /* logo yellow — backgrounds with dark text only */
+  --color-sun-600: #a89f00;
+  --color-ivory: #fffdf2;
+  --color-ink: #1f2a1a;
+  --color-muted: #5b6152;
+  --color-line: #e7e3c8;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-baloo), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-xl: 1rem;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+
+.prose-policy h2 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 1.5rem 0 0.5rem;
+}
+.prose-policy p,
+.prose-policy li {
+  line-height: 1.7;
+  margin: 0.5rem 0;
+}
+.prose-policy ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

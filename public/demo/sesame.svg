@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-label="Demo illustration: Sesame Oil bottle">
+<rect width="800" height="800" fill="#FFFDF2"/>
+<circle cx="400" cy="420" r="300" fill="#F5EC00" opacity="0.35"/>
+<rect x="355" y="110" width="90" height="60" rx="10" fill="#2F6B22"/>
+<path d="M340 170h120v60c0 20 60 40 60 100v330c0 25-20 45-45 45H325c-25 0-45-20-45-45V330c0-60 60-80 60-100z" fill="#A0662A" opacity="0.9" stroke="#2F6B22" stroke-width="6"/>
+<rect x="290" y="400" width="220" height="190" rx="14" fill="#FFFFFF" stroke="#4B9638" stroke-width="5"/>
+<text x="400" y="460" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#2F6B22" text-anchor="middle">Sesame</text>
+<text x="400" y="500" font-family="Arial, sans-serif" font-size="26" fill="#2F6B22" text-anchor="middle">Oil</text>
+<text x="400" y="560" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#7a5b00" text-anchor="middle">DEMO IMAGE</text>
+</svg>
