@@ -6,7 +6,7 @@ import { runMigrations } from "@/lib/db/migrate";
 import * as schema from "@/lib/db/schema";
 
 async function main() {
-  const url = process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL;
+  const url = process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL (or DIRECT_DATABASE_URL) is required");
   if (url.startsWith("pglite:")) {
     await runMigrations(db(), url);

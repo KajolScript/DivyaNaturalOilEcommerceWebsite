@@ -22,7 +22,7 @@ function createDb(): Database {
   if (!url) throw new ConfigError("DATABASE_URL is not configured");
 
   if (url.startsWith("pglite:")) {
-    if (isProduction(e)) throw new ConfigError("PGlite is not allowed when APP_ENV=production");
+    if (isProduction(e) || e.appEnv === "staging") throw new ConfigError("PGlite is only for local development and tests");
     // Lazy require keeps the WASM bundle out of production code paths.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { PGlite } = require("@electric-sql/pglite") as typeof import("@electric-sql/pglite");

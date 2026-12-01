@@ -112,6 +112,18 @@ GA4 / Meta Pixel IDs go in Admin → Settings or `NEXT_PUBLIC_*`. They load only
 
 Nothing has been deployed by this build.
 
+### Staging preview for client review (Vercel + Neon, test mode)
+
+`APP_ENV=staging` is a hosted review copy. It needs real Postgres, allows the mock payment/shipping/email adapters, and shows a "Preview site" banner. No real money moves.
+
+1. Vercel → **Add New → Project** → import the GitHub repo. Leave the framework (Next.js) and build settings at their defaults; the `vercel-build` script is used automatically.
+2. Project → **Storage → Create Database → Neon**, and connect it to the project. This adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+3. Project → **Settings → Environment Variables**: add `APP_ENV=staging`, `AUTH_SECRET`, `CRON_SECRET`, `PAYMENTS_MODE=mock`, `RAZORPAY_WEBHOOK_SECRET`, `SHIPPING_MODE=mock`, `SHIPROCKET_WEBHOOK_TOKEN`, `EMAIL_MODE=mock`, `UPLOADS_MODE=disabled`, `SEED_DEMO=true`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+4. Redeploy. On each build, `scripts/vercel-setup.ts` applies migrations, keeps the demo catalogue in place, and creates or updates the admin.
+5. Share the production URL (`<project>.vercel.app`). Preview-branch URLs are behind Vercel login by default.
+
+Every push to `master` redeploys automatically. Customer data entered by reviewers persists in Neon until you reset that database.
+
 ## 7. Backup and recovery
 
 - Neon offers point-in-time restore / branching within your plan's history window. Before every migration, create a branch or snapshot.

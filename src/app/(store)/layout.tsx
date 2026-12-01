@@ -2,13 +2,14 @@ import { ConsentAndAnalytics } from "@/components/store/consent";
 import { Footer } from "@/components/store/footer";
 import { Header } from "@/components/store/header";
 import { hasDemoProducts } from "@/lib/catalog";
+import { env } from "@/lib/env";
 import { getSettings } from "@/lib/settings";
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [settings, demo] = await Promise.all([getSettings(), hasDemoProducts()]);
   return (
     <>
-      <Header demo={demo} />
+      <Header demo={demo} staging={env().appEnv === "staging"} />
       <main id="main" className="min-h-[60vh]">
         {children}
       </main>

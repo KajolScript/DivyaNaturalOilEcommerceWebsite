@@ -19,7 +19,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "admin:create": "tsx scripts/create-admin.ts",
     "jobs:run": "tsx scripts/run-jobs.ts",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "vercel-build": "tsx scripts/vercel-setup.ts && next build"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",
