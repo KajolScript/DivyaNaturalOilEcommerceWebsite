@@ -1,8 +1,8 @@
 # Divya Naturals — D2C edible-oil store
 
-Next.js 16 (App Router) · TypeScript strict · Tailwind 4 · shadcn-style UI · Drizzle + Neon Postgres · Auth.js v5 · Razorpay · Shiprocket · Resend · Cloudinary · Zustand · Zod + React Hook Form.
+Next.js 16 (App Router) · TypeScript strict · Tailwind 4 · shadcn-style UI · Drizzle + Neon Postgres · Auth.js v5 · Razorpay · Shiprocket · Resend · Zustand · Zod + React Hook Form.
 
-> **Status:** feature-complete and passing lint, typecheck, unit/integration tests, the production build and the Playwright smoke tests, all against **mock adapters and embedded Postgres**. None of the live integrations (Razorpay, Shiprocket, Resend, Cloudinary, Neon) has been tested with real credentials yet. Treat the store as **not production-ready** until you finish the go-live checklist below.
+> **Status:** feature-complete and passing lint, typecheck, unit/integration tests, the production build and the Playwright smoke tests, all against **mock adapters and embedded Postgres**. None of the live integrations (Razorpay, Shiprocket, Resend) has been tested with real credentials yet. Treat the store as **not production-ready** until you finish the go-live checklist below.
 
 The catalogue is **demo data** (`is_demo = true`, shown with "Demo" badges and a site banner). Before launch, replace products, prices, pack sizes, nutrition, label details, brand copy (`src/content/brand.ts`), and the business/legal settings.
 
@@ -22,7 +22,7 @@ npm run dev
 **No Postgres yet?** Set `DATABASE_URL=pglite:./.data/pglite` and `APP_ENV=development`. That uses embedded PGlite, which is for development and tests only and is refused when `APP_ENV=production`. For full local checkout without provider accounts, add:
 
 ```
-PAYMENTS_MODE=mock   SHIPPING_MODE=mock   EMAIL_MODE=mock   UPLOADS_MODE=disabled
+PAYMENTS_MODE=mock   SHIPPING_MODE=mock   EMAIL_MODE=mock
 RAZORPAY_WEBHOOK_SECRET=local  SHIPROCKET_WEBHOOK_TOKEN=local
 ```
 
@@ -94,8 +94,8 @@ Mock payments show a clearly labelled **TEST MODE** panel at checkout instead of
 ### Resend
 Verify your sending domain, then set `RESEND_API_KEY`, `EMAIL_FROM` (on that domain) and, optionally, `STORE_NOTIFICATION_EMAIL`.
 
-### Cloudinary
-Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`. Admin uploads are signed server-side (admins only, restricted to the `divya-naturals/products` folder and jpg/png/webp/avif). Before an image is attached, the server re-checks its format and size (≤ 5 MB) and deletes rejected assets.
+### Product photos
+No external service. Photos uploaded in the admin are resized in the browser (max 1600 px, WebP), checked on the server by their file bytes (JPG/PNG/WebP only, 2 MB max), stored in the `media` table and served from `/media/<id>` with long-term caching. Total storage is capped at 300 MB so a free database plan isn't filled. Photos are included in database backups. If the catalogue grows large, move them to object storage.
 
 ### Analytics (optional)
 GA4 / Meta Pixel IDs go in Admin → Settings or `NEXT_PUBLIC_*`. They load only after the visitor opts in on the consent banner. Purchase events send order number, value and variant ids only, never PII.
@@ -125,7 +125,7 @@ Nothing has been deployed by this build.
 
 1. Vercel → **Add New → Project** → import the GitHub repo. Leave the framework (Next.js) and build settings at their defaults; the `vercel-build` script is used automatically.
 2. Project → **Storage → Create Database → Neon**, and connect it to the project. This adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
-3. Project → **Settings → Environment Variables**: add `APP_ENV=staging`, `AUTH_SECRET`, `CRON_SECRET`, `PAYMENTS_MODE=mock`, `RAZORPAY_WEBHOOK_SECRET`, `SHIPPING_MODE=mock`, `SHIPROCKET_WEBHOOK_TOKEN`, `EMAIL_MODE=mock`, `UPLOADS_MODE=disabled`, `SEED_DEMO=true`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+3. Project → **Settings → Environment Variables**: add `APP_ENV=staging`, `AUTH_SECRET`, `CRON_SECRET`, `PAYMENTS_MODE=mock`, `RAZORPAY_WEBHOOK_SECRET`, `SHIPPING_MODE=mock`, `SHIPROCKET_WEBHOOK_TOKEN`, `EMAIL_MODE=mock`, `SEED_DEMO=true`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 4. Redeploy. On each build, `scripts/vercel-setup.ts` applies migrations, keeps the demo catalogue in place, and creates the admin if it does not exist. It never overwrites an existing password; to force a reset from `ADMIN_PASSWORD`, set `ADMIN_PASSWORD_RESET=true` for one deploy, then remove it.
 5. Share the production URL (`<project>.vercel.app`). Preview-branch URLs are behind Vercel login by default.
 
@@ -145,6 +145,6 @@ Every push to `master` redeploys automatically. Customer data entered by reviewe
 - [ ] Admin → Settings: legal name, GSTIN, registered address and state, FSSAI, support email/phone/WhatsApp, pickup PIN, shipping/COD rules
 - [ ] Brand story copy (`src/content/brand.ts`); policies reviewed by a professional, then tick "Policies reviewed"
 - [ ] Remove or replace the demo `DEMO10` coupon
-- [ ] Live credentials: Neon, Razorpay (KYC complete), Shiprocket API user + pickup, Resend domain, Cloudinary
+- [ ] Live credentials: Neon, Razorpay (KYC complete), Shiprocket API user + pickup, Resend domain
 - [ ] End-to-end test in provider sandboxes, then one real low-value order
 - [ ] Invoice format confirmed with your accountant (tax treatment of shipping/COD charges)

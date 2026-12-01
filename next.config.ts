@@ -11,9 +11,6 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
-  images: {
-    remotePatterns: [{ protocol: "https", hostname: "res.cloudinary.com" }],
-  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

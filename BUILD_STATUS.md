@@ -20,6 +20,8 @@ Resume point for the build. Keep short; tick items as they pass checks.
 
 - [x] Admin upgrades (2026-12-01): reports/GST, content + recipe editor (migrations 0002, 0003), bulk CSV/grid/order actions/packing slips, team permissions, password change, activity log. lint ✓ typecheck ✓ 55 tests ✓ build ✓ 16 e2e ✓.
 
+- [x] Photo uploads stored in Postgres (migration 0004), Cloudinary removed. 58 tests ✓ build ✓ 17 e2e ✓.
+
 ## Outstanding (external)
-- Live credentials and sandbox verification for Razorpay, Shiprocket, Resend, Cloudinary, Neon.
+- Live credentials and sandbox verification for Razorpay, Shiprocket, Resend.
 - Real catalogue, label data, business/legal settings, reviewed policies. Client preview (staging, mock integrations) is on Vercel + Neon.

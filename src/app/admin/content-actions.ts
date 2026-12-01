@@ -4,9 +4,10 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { audit } from "@/lib/audit";
-import { saveContent, siteContentSchema } from "@/lib/content";
+import { getContent, saveContent, siteContentSchema } from "@/lib/content";
 import { db } from "@/lib/db";
 import { recipes } from "@/lib/db/schema";
+import { deleteMediaIfUnused } from "@/lib/media";
 import { slugify } from "@/lib/utils";
 import { adminAction } from "./_lib";
 
@@ -27,7 +28,9 @@ const _saveContent = adminAction("content", async (form, user) => {
     showGuide: form.get("showGuide") === "on",
     showRecipes: form.get("showRecipes") === "on",
   });
+  const previous = (await getContent()).heroImageUrl;
   await saveContent(next, user.id);
+  if (previous && previous !== next.heroImageUrl) await deleteMediaIfUnused(previous);
   await audit({ action: "content.updated", entityType: "settings", entityId: "content", actorUserId: user.id });
   revalidatePath("/", "layout");
   return "Website content saved. It is live now.";

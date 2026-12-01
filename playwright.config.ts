@@ -36,7 +36,6 @@ export default defineConfig({
       SHIPPING_MODE: "mock",
       SHIPROCKET_WEBHOOK_TOKEN: "e2e_ship",
       EMAIL_MODE: "mock",
-      UPLOADS_MODE: "disabled",
       E2E_PASSWORD,
     },
   },

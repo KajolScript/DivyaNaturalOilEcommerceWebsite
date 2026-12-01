@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { saveContentAction } from "@/app/admin/content-actions";
+import { BannerUploader } from "@/components/admin/banner-uploader";
 import { Flash, inputCls, PageHeader, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { requirePermissionPage } from "@/lib/authz";
@@ -45,7 +46,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
             <div className="md:col-span-2"><Field name="heroSubtitle" label="Text under the headline" value={c.heroSubtitle} rows={2} /></div>
             <Field name="heroButtonText" label="Button text" value={c.heroButtonText} />
             <Field name="heroButtonLink" label="Button link" value={c.heroButtonLink} />
-            <div className="md:col-span-2"><Field name="heroImageUrl" label="Banner image URL (optional)" value={c.heroImageUrl} hint="Cloudinary image address. Leave empty to show the logo." /></div>
+            <div className="md:col-span-2"><BannerUploader initial={c.heroImageUrl} /></div>
           </div>
         </Panel>
         <Panel title="Brand story (home and Our Story pages)">

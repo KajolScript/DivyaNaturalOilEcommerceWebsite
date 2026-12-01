@@ -10,6 +10,5 @@ Object.assign(process.env, {
   SHIPPING_MODE: "mock",
   SHIPROCKET_WEBHOOK_TOKEN: "test_shipping_token",
   EMAIL_MODE: "mock",
-  UPLOADS_MODE: "disabled",
   CRON_SECRET: "test_cron_secret",
 });

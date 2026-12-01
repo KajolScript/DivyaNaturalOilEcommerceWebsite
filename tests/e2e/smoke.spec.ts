@@ -183,3 +183,28 @@ test("admin features: website content, reports, limited staff access, packing sl
   }
   expect(errors).toEqual([]);
 });
+
+test("admin uploads a product photo and a home banner", async ({ page, isMobile }) => {
+  test.skip(isMobile, "admin flows run once on desktop");
+  await login(page, "e2e-admin@example.test");
+  await page.goto("/admin/products");
+  await page.getByRole("link", { name: "Cold-Pressed Coconut Oil" }).click();
+  await page.getByLabel("Describe the photo").fill("Coconut oil test photo");
+  await page.getByLabel("Choose photo").setInputFiles("public/brand/divya-naturals-logo.png");
+  await expect(page.getByText("Photo added")).toBeVisible();
+
+  // The uploaded photo becomes the main image on the product page and really loads.
+  await page.goto("/products/cold-pressed-coconut-oil");
+  const img = page.getByRole("img", { name: "Coconut oil test photo" }).first();
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+
+  await page.goto("/admin/content");
+  await page.getByLabel("Upload banner photo").setInputFiles("public/brand/divya-naturals-logo.png");
+  await expect(page.getByText(/Photo uploaded/)).toBeVisible();
+  await page.getByRole("button", { name: "Save website content" }).click();
+  await expect(page.getByText("Website content saved")).toBeVisible();
+  await page.goto("/");
+  const banner = page.locator('img[src*="media"]').first();
+  await expect.poll(() => banner.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+});

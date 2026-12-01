@@ -20,7 +20,6 @@ export default async function AdminOperations({ searchParams }: { searchParams: 
     ["Payments", e.PAYMENTS_MODE],
     ["Shipping", e.SHIPPING_MODE],
     ["Email", e.EMAIL_MODE],
-    ["Uploads", e.UPLOADS_MODE],
   ];
   return (
     <>

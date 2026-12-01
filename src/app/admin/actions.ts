@@ -15,7 +15,7 @@ import { reconcilePendingPayments, refundOrder } from "@/lib/orders/payments";
 import { cancelShipment, markPacked, resetShipmentForRetry, syncShipment } from "@/lib/orders/shipments";
 import { rupeesToPaise } from "@/lib/money";
 import { getSettings, saveSettings, storeSettingsSchema } from "@/lib/settings";
-import { verifyUploadedImage } from "@/lib/uploads/cloudinary";
+import { deleteMediaIfUnused, mediaExists } from "@/lib/media";
 import { slugify } from "@/lib/utils";
 import { processRazorpayEvent, processShiprocketEvent, finishWebhook, type ShiprocketWebhook } from "@/lib/webhooks";
 import { adminAction } from "./_lib";
@@ -213,32 +213,23 @@ const _saveVariant = adminAction("catalog", async (form, user) => {
 export async function saveVariantAction(form: FormData) { return _saveVariant(form); }
 
 const _addImage = adminAction("catalog", async (form, user) => {
-  const d = z.object({ productId: uuid, publicId: z.string().max(300).optional(), url: z.string().max(500).optional(), alt: str(160).min(3, "Add alt text describing the image") }).parse(fd(form));
-  let url: string;
-  let publicId: string | null = null;
-  let width: number | null = null;
-  let height: number | null = null;
-  if (d.publicId) {
-    const r = await verifyUploadedImage(d.publicId);
-    url = r.secure_url;
-    publicId = r.public_id;
-    width = r.width;
-    height = r.height;
-  } else if (d.url && /^\/(demo|brand|images)\/[\w\-./]+\.(svg|png|jpe?g|webp|avif)$/.test(d.url) && !d.url.includes("..")) {
-    url = d.url; // bundled static asset
-  } else {
-    throw new Error("Upload an image, or reference a bundled /images/... file");
-  }
+  const d = z.object({ productId: uuid, url: z.string().max(500), alt: str(160).min(3, "Add a short description of the photo") }).parse(fd(form));
+  const bundled = /^\/(demo|brand|images)\/[\w\-./]+\.(svg|png|jpe?g|webp|avif)$/.test(d.url) && !d.url.includes("..");
+  if (!bundled && !(await mediaExists(d.url))) throw new Error("Upload a photo first");
   const count = await db().$count(productImages, eq(productImages.productId, d.productId));
-  await db().insert(productImages).values({ productId: d.productId, url, publicId, alt: d.alt, width, height, sortOrder: count });
+  // A newly uploaded real photo becomes the main one, ahead of the demo drawing.
+  const first = await db().query.productImages.findFirst({ where: and(eq(productImages.productId, d.productId), sql`${productImages.url} LIKE '/demo/%'`) });
+  await db().insert(productImages).values({ productId: d.productId, url: d.url, alt: d.alt, sortOrder: first && !bundled ? first.sortOrder - 1 : count });
   await audit({ action: "image.added", entityType: "product", entityId: d.productId, actorUserId: user.id });
-  return "Image added";
+  revalidatePath("/shop");
+  return "Photo added";
 });
 export async function addImageAction(form: FormData) { return _addImage(form); }
 
 const _deleteImage = adminAction("catalog", async (form, user) => {
   const id = uuid.parse(form.get("imageId"));
   const [img] = await db().delete(productImages).where(eq(productImages.id, id)).returning();
+  if (img) await deleteMediaIfUnused(img.url);
   if (img) await audit({ action: "image.removed", entityType: "product", entityId: img.productId, actorUserId: user.id });
   return "Image removed";
 });

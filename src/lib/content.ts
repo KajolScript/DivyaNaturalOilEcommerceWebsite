@@ -12,7 +12,7 @@ export const bannerImage = z
   .string()
   .trim()
   .max(500)
-  .regex(/^$|^https:\/\/res\.cloudinary\.com\/[^\s]+$|^\/(images|brand|demo)\/(?!.*\.\.)[\w\-./]+\.(png|jpe?g|webp|avif|svg)$/, "Use a Cloudinary image URL or a bundled /images/… file");
+  .regex(/^$|^\/media\/[0-9a-f-]{36}$|^\/(images|brand|demo)\/(?!.*\.\.)[\w\-./]+\.(png|jpe?g|webp|avif|svg)$/, "Upload a photo for the banner");
 
 export const siteContentSchema = z.object({
   announcementText: text(160, ""),

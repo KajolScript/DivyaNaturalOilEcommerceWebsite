@@ -9,7 +9,7 @@ import { z } from "zod";
  *  - staging: a hosted review copy (e.g. Vercel for client checks). Real Postgres required,
  *    mock adapters allowed when explicitly selected; never takes real payments in mock mode.
  *  - development / test: mock adapters are allowed, but only when explicitly selected via
- *    PAYMENTS_MODE / SHIPPING_MODE / EMAIL_MODE / UPLOADS_MODE = "mock".
+ *    PAYMENTS_MODE / SHIPPING_MODE / EMAIL_MODE = "mock".
  */
 const optional = z
   .string()
@@ -38,11 +38,6 @@ const schema = z.object({
   SHIPROCKET_API_PASSWORD: optional,
   SHIPROCKET_PICKUP_LOCATION: optional,
   SHIPROCKET_WEBHOOK_TOKEN: optional,
-
-  UPLOADS_MODE: z.enum(["live", "disabled"]).default("live"),
-  CLOUDINARY_CLOUD_NAME: optional,
-  CLOUDINARY_API_KEY: optional,
-  CLOUDINARY_API_SECRET: optional,
 
   EMAIL_MODE: z.enum(["live", "mock"]).default("live"),
   RESEND_API_KEY: optional,

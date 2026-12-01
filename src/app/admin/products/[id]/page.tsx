@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { categories, inventory, productImages, products, productVariants, type ProductVariant } from "@/lib/db/schema";
 import { paiseToRupeeString } from "@/lib/money";
-import { cloudinaryConfigured } from "@/lib/uploads/cloudinary";
 
 function VariantForm({ productId, v, returnTo }: { productId: string; v?: ProductVariant; returnTo: string }) {
   const id = v?.id ?? "new";
@@ -95,7 +94,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
           ))}
           {imgs.length === 0 && <li className="text-sm text-muted">No images yet.</li>}
         </ul>
-        <ImageUploader productId={id} returnTo={back} action={addImageAction} enabled={cloudinaryConfigured()} />
+        <ImageUploader productId={id} returnTo={back} action={addImageAction} />
       </Panel>
     </>
   );

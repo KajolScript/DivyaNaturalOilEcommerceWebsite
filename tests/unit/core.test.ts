@@ -10,7 +10,6 @@ import { codEligibility, evaluateCoupon, priceOrder, type CouponRule, type Price
 import { defaultSettings } from "@/lib/settings";
 import { parseProviderDate, shippingProvider } from "@/lib/shipping/shiprocket";
 import { mapProviderStatus, shouldAdvance } from "@/lib/shipping/status-map";
-import { signParams } from "@/lib/uploads/cloudinary";
 
 const line = (over: Partial<PricedLineInput> = {}): PricedLineInput => ({
   variantId: "v1",
@@ -168,9 +167,6 @@ describe("misc", () => {
     expect(csvCell("=HYPERLINK(1)")).toBe(`"'=HYPERLINK(1)"`);
     expect(csvCell('a"b')).toBe(`"a""b"`);
     expect(csvCell(null)).toBe(`""`);
-  });
-  it("signs Cloudinary params in sorted order", () => {
-    expect(signParams({ timestamp: 1, folder: "f" }, "s")).toBe(signParams({ folder: "f", timestamp: 1 }, "s"));
   });
   it("parses policy text safely", () => {
     const b = parsePolicy("## H\n- a\n- b\n\npara <script>");
