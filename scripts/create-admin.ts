@@ -19,7 +19,7 @@ async function main() {
   const passwordHash = await hashPassword(password);
   const existing = await db().query.users.findFirst({ where: sql`lower(${users.email}) = ${email}` });
   if (existing) {
-    await db().update(users).set({ role, passwordHash, isActive: true }).where(sql`${users.id} = ${existing.id}`);
+    await db().update(users).set({ role, passwordHash, isActive: true, sessionVersion: existing.sessionVersion + 1 }).where(sql`${users.id} = ${existing.id}`);
     console.log(`Updated ${email} → role ${role}`);
   } else {
     await db().insert(users).values({ email, name: process.env.ADMIN_NAME ?? "Store Admin", role, passwordHash });

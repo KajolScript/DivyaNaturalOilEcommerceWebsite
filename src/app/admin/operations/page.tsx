@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { desc, inArray, ne } from "drizzle-orm";
 import { reconcileNowAction, reprocessWebhookAction, retryJobAction, runJobsNowAction } from "@/app/admin/actions";
 import { Flash, PageHeader, Panel, StatusBadge, Table } from "@/components/admin/ui";
@@ -8,6 +9,7 @@ import { env } from "@/lib/env";
 import { formatDate } from "@/lib/utils";
 
 export default async function AdminOperations({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  await requirePermissionPage("orders");
   const sp = await searchParams;
   const e = env();
   const [openJobs, hooks] = await Promise.all([

@@ -15,6 +15,20 @@
       "when": 1796057350184,
       "tag": "0001_order_items_immutable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796146500852,
+      "tag": "0002_admin_upgrades",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796146738228,
+      "tag": "0003_default_recipes",
+      "breakpoints": true
     }
   ]
 }

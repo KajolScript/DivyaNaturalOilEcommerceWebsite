@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { desc, eq } from "drizzle-orm";
 import { moderateReviewAction } from "@/app/admin/actions";
 import { Flash, PageHeader, StatusBadge, Table } from "@/components/admin/ui";
@@ -7,6 +8,7 @@ import { products, reviews, users } from "@/lib/db/schema";
 import { formatDate } from "@/lib/utils";
 
 export default async function AdminReviews({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  await requirePermissionPage("marketing");
   const sp = await searchParams;
   const list = await db()
     .select({ r: reviews, product: products.name, email: users.email })

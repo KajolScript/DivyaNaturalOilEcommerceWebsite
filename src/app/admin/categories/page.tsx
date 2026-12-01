@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { asc } from "drizzle-orm";
 import { saveCategoryAction } from "@/app/admin/actions";
 import { Flash, inputCls, PageHeader, Panel } from "@/components/admin/ui";
@@ -22,6 +23,7 @@ function CatForm({ c }: { c?: Cat }) {
 }
 
 export default async function AdminCategories({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  await requirePermissionPage("catalog");
   const [sp, cats] = await Promise.all([searchParams, db().select().from(categories).orderBy(asc(categories.sortOrder))]);
   return (
     <>

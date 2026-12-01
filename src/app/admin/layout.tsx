@@ -3,25 +3,35 @@ import Image from "next/image";
 import Link from "next/link";
 import { logoutAction } from "@/app/(store)/(auth)/actions";
 import { requireStaffPage } from "@/lib/authz";
+import { can, type Permission } from "@/lib/authz-pure";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin" }, robots: { index: false, follow: false } };
 
-const NAV = [
-  { href: "/admin", label: "Dashboard" },
-  { href: "/admin/orders", label: "Orders" },
-  { href: "/admin/products", label: "Products" },
-  { href: "/admin/categories", label: "Categories" },
-  { href: "/admin/inventory", label: "Inventory" },
-  { href: "/admin/returns", label: "Returns & RTO" },
-  { href: "/admin/customers", label: "Customers" },
-  { href: "/admin/coupons", label: "Coupons" },
-  { href: "/admin/reviews", label: "Reviews" },
-  { href: "/admin/operations", label: "Jobs & webhooks" },
-  { href: "/admin/settings", label: "Settings" },
+/** need: an area permission, "admin" for admin-only pages, or null for every team member. */
+const NAV: { href: string; label: string; need: Permission | "admin" | null }[] = [
+  { href: "/admin", label: "Dashboard", need: null },
+  { href: "/admin/reports", label: "Reports", need: "reports" },
+  { href: "/admin/orders", label: "Orders", need: "orders" },
+  { href: "/admin/products", label: "Products", need: "catalog" },
+  { href: "/admin/categories", label: "Categories", need: "catalog" },
+  { href: "/admin/bulk", label: "Bulk tools", need: "catalog" },
+  { href: "/admin/inventory", label: "Inventory", need: "inventory" },
+  { href: "/admin/returns", label: "Returns & RTO", need: "orders" },
+  { href: "/admin/customers", label: "Customers", need: "customers" },
+  { href: "/admin/coupons", label: "Coupons", need: "marketing" },
+  { href: "/admin/reviews", label: "Reviews", need: "marketing" },
+  { href: "/admin/content", label: "Website content", need: "content" },
+  { href: "/admin/recipes", label: "Recipes", need: "content" },
+  { href: "/admin/operations", label: "Jobs & webhooks", need: "orders" },
+  { href: "/admin/team", label: "Team", need: "admin" },
+  { href: "/admin/activity", label: "Activity log", need: "admin" },
+  { href: "/admin/settings", label: "Settings", need: "admin" },
+  { href: "/admin/my-password", label: "My password", need: null },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireStaffPage();
+  const nav = NAV.filter((n) => n.need === null || (n.need === "admin" ? user.role === "admin" : can(user, n.need)));
   return (
     <div className="min-h-dvh bg-stone-50 lg:grid lg:grid-cols-[15rem_1fr]">
       <aside className="border-b border-line bg-white print:hidden lg:min-h-dvh lg:border-b-0 lg:border-r">
@@ -34,7 +44,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
         <nav aria-label="Admin" className="overflow-x-auto px-2 pb-3 lg:pb-0">
           <ul className="flex gap-1 lg:flex-col">
-            {NAV.map((n) => (
+            {nav.map((n) => (
               <li key={n.href}>
                 <Link href={n.href} className="block whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium hover:bg-brand-50">{n.label}</Link>
               </li>

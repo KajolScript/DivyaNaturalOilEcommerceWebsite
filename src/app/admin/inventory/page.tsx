@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { asc, desc, eq } from "drizzle-orm";
 import { adjustStockAction } from "@/app/admin/actions";
 import { Flash, inputCls, PageHeader, Table } from "@/components/admin/ui";
@@ -7,6 +8,7 @@ import { inventory, inventoryMovements, products, productVariants } from "@/lib/
 import { formatDate } from "@/lib/utils";
 
 export default async function AdminInventory({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  await requirePermissionPage("inventory");
   const sp = await searchParams;
   const [rows, moves] = await Promise.all([
     db()

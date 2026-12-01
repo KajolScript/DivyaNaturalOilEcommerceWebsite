@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { asc, desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -33,6 +34,7 @@ function Hidden({ id }: { id: string }) {
 type P = { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> };
 
 export default async function AdminOrderDetail({ params, searchParams }: P) {
+  await requirePermissionPage("orders");
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   if (!z.string().uuid().safeParse(id).success) notFound();
   const o = await db().query.orders.findFirst({ where: eq(orders.id, id) });

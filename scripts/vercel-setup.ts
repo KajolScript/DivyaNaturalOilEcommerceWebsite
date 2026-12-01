@@ -2,7 +2,9 @@
  * Runs before `next build` on Vercel (package.json "vercel-build"):
  *  1. applies migrations using the direct/unpooled Neon URL,
  *  2. on staging only, seeds the demo catalogue when SEED_DEMO=true (idempotent),
- *  3. creates/updates the admin from ADMIN_EMAIL + ADMIN_PASSWORD when both are set.
+ *  3. creates the admin from ADMIN_EMAIL + ADMIN_PASSWORD if that account does not exist yet.
+ *     Existing accounts are left alone (so a password changed in the admin survives deploys);
+ *     set ADMIN_PASSWORD_RESET=true for one deploy to force a reset.
  * Secrets come only from Vercel environment variables; nothing is printed.
  */
 import "./_env";
@@ -40,11 +42,19 @@ async function main() {
   const password = process.env.ADMIN_PASSWORD;
   if (email && password) {
     if (password.length < 12) throw new Error("ADMIN_PASSWORD must be at least 12 characters");
-    const passwordHash = await hashPassword(password);
     const existing = await db().query.users.findFirst({ where: sql`lower(${users.email}) = ${email}` });
-    if (existing) await db().update(users).set({ role: "admin", passwordHash, isActive: true }).where(sql`${users.id} = ${existing.id}`);
-    else await db().insert(users).values({ email, name: "Store Admin", role: "admin", passwordHash });
-    console.log("[setup] admin account ensured");
+    if (!existing) {
+      await db().insert(users).values({ email, name: "Store Admin", role: "admin", passwordHash: await hashPassword(password) });
+      console.log("[setup] admin account created");
+    } else if (process.env.ADMIN_PASSWORD_RESET === "true") {
+      await db()
+        .update(users)
+        .set({ role: "admin", passwordHash: await hashPassword(password), isActive: true, sessionVersion: existing.sessionVersion + 1 })
+        .where(sql`${users.id} = ${existing.id}`);
+      console.log("[setup] admin password reset");
+    } else {
+      console.log("[setup] admin account exists; left unchanged");
+    }
   }
 }
 

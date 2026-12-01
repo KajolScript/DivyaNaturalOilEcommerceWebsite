@@ -111,3 +111,75 @@ test("mobile navigation menu works", async ({ page, isMobile }) => {
   await page.getByRole("navigation", { name: "Mobile" }).getByRole("link", { name: "Recipes" }).click();
   await expect(page.getByRole("heading", { name: "Recipes", level: 1 })).toBeVisible();
 });
+
+test("admin features: website content, reports, limited staff access, packing slips", async ({ page, isMobile }) => {
+  test.skip(isMobile, "admin flows run once on desktop");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  // Place a COD order first so reports and order actions have data even when run on its own.
+  await addToCart(page);
+  await fillCheckout(page, "slip-buyer@example.test");
+  await page.getByRole("radio", { name: /Cash on delivery/ }).check();
+  await page.getByRole("button", { name: /Place order \(COD\)/ }).click();
+  await page.waitForURL(/\/track\//);
+  await login(page, "e2e-admin@example.test");
+
+  await page.goto("/admin/content");
+  await page.getByLabel("Message").fill("Winter preview announcement");
+  await page.getByRole("button", { name: "Save website content" }).click();
+  await expect(page.getByText("Website content saved")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByText("Winter preview announcement")).toBeVisible();
+
+  await page.goto("/admin/reports");
+  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Daily sales/ })).toBeVisible();
+
+  await page.goto("/admin/orders");
+  await page.getByRole("checkbox", { name: /Select order/ }).first().check();
+  await page.getByRole("button", { name: "Print packing slips" }).click();
+  await expect(page.getByText(/Ship to:/)).toBeVisible();
+  await page.goto("/admin/orders?status=confirmed");
+  await page.getByRole("checkbox", { name: /Select order/ }).first().check();
+  await page.getByRole("button", { name: /Mark packed/ }).click();
+  await expect(page.getByText(/Packed 1 order/)).toBeVisible();
+
+  await page.goto("/admin/bulk");
+  await page.getByLabel("Stock for DN-MU-1L").fill("77");
+  await page.getByRole("button", { name: "Save all changes" }).click();
+  await expect(page.getByText("Updated 1 pack size")).toBeVisible();
+
+  await page.goto("/admin/team");
+  const add = page.locator("form").filter({ has: page.getByRole("button", { name: "Add team member" }) });
+  await add.getByLabel("Name", { exact: true }).fill("Limited Staff");
+  await add.getByLabel("Email", { exact: true }).fill("limited@example.test");
+  await add.getByLabel("Temporary password").fill(PASSWORD);
+  await add.getByRole("button", { name: "Add team member" }).click();
+  await expect(page.getByText("Team member added")).toBeVisible();
+
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("limited@example.test");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(/\/account/);
+  await page.goto("/admin/my-password");
+  await page.getByLabel("Current password").fill(PASSWORD);
+  await page.getByLabel("New password (12+ characters)").fill("a-new-staff-password-1");
+  await page.getByLabel("Repeat new password").fill("a-new-staff-password-1");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await page.waitForURL(/\/login/);
+  await page.getByLabel("Email").fill("limited@example.test");
+  await page.getByLabel("Password").fill("a-new-staff-password-1");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL((url) => url.pathname !== "/login");
+  await page.goto("/admin");
+  const nav = page.getByRole("navigation", { name: "Admin" });
+  await expect(nav.getByRole("link", { name: "Orders" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Reports" })).toHaveCount(0);
+  for (const path of ["/admin/reports", "/admin/team", "/admin/settings", "/admin/content", "/admin/bulk"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/access-denied/);
+  }
+  expect(errors).toEqual([]);
+});

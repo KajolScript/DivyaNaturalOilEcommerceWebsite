@@ -3,28 +3,27 @@ import Image from "next/image";
 import Link from "next/link";
 import { ProductCard } from "@/components/store/product-card";
 import { Button } from "@/components/ui/button";
-import { BRAND } from "@/content/brand";
-import { RECIPES } from "@/content/recipes";
+import { getContent, paragraphs, publishedRecipes } from "@/lib/content";
 import { featuredProducts, listCategories } from "@/lib/catalog";
 import { formatINR } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 
 export default async function HomePage() {
-  const [products, cats, settings] = await Promise.all([featuredProducts(4), listCategories(), getSettings()]);
+  const [products, cats, settings, content, recipes] = await Promise.all([featuredProducts(4), listCategories(), getSettings(), getContent(), publishedRecipes(3)]);
   return (
     <>
       <section className="relative overflow-hidden">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 md:grid-cols-2 md:py-20">
           <div>
             <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-brand-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-brand-800">
-              <Leaf className="h-3.5 w-3.5" aria-hidden /> Edible oils
+              <Leaf className="h-3.5 w-3.5" aria-hidden /> {content.heroBadge}
             </p>
-            <h1 className="font-display text-4xl font-extrabold leading-tight text-brand-800 md:text-6xl">{BRAND.heroTitle}</h1>
-            <p className="mt-4 max-w-md text-lg text-muted">{BRAND.heroSubtitle}</p>
+            <h1 className="font-display text-4xl font-extrabold leading-tight text-brand-800 md:text-6xl">{content.heroTitle}</h1>
+            <p className="mt-4 max-w-md text-lg text-muted">{content.heroSubtitle}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link href="/shop">
-                  Shop oils <ArrowRight className="h-4 w-4" aria-hidden />
+                <Link href={content.heroButtonLink || "/shop"}>
+                  {content.heroButtonText} <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
@@ -33,7 +32,11 @@ export default async function HomePage() {
             </div>
           </div>
           <div className="relative mx-auto w-full max-w-md">
-            <Image src="/brand/divya-naturals-logo.png" alt="" width={1620} height={966} priority sizes="(min-width: 768px) 28rem, 90vw" className="h-auto w-full p-6" />
+            {content.heroImageUrl ? (
+              <Image src={content.heroImageUrl} alt="" width={1200} height={900} priority sizes="(min-width: 768px) 28rem, 90vw" className="h-auto w-full rounded-3xl" />
+            ) : (
+              <Image src="/brand/divya-naturals-logo.png" alt="" width={1620} height={966} priority sizes="(min-width: 768px) 28rem, 90vw" className="h-auto w-full p-6" />
+            )}
           </div>
         </div>
       </section>
@@ -59,7 +62,7 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      {cats.length > 0 && (
+      {content.showCategories && cats.length > 0 && (
         <section className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="cats-h">
           <h2 id="cats-h" className="font-display text-3xl font-bold text-brand-800">Shop by category</h2>
           <ul className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -94,11 +97,12 @@ export default async function HomePage() {
         )}
       </section>
 
+      {content.showStory && (
       <section className="bg-brand-800 text-white" aria-labelledby="story-h">
         <div className="mx-auto max-w-6xl px-4 py-14 md:grid md:grid-cols-2 md:gap-12">
-          <h2 id="story-h" className="font-display text-3xl font-bold text-sun-400">{BRAND.storyTitle}</h2>
+          <h2 id="story-h" className="font-display text-3xl font-bold text-sun-400">{content.storyTitle}</h2>
           <div className="mt-4 space-y-4 text-brand-50 md:mt-0">
-            {BRAND.story.map((p) => (
+            {paragraphs(content.storyText).map((p) => (
               <p key={p}>{p}</p>
             ))}
             <Link href="/about" className="inline-flex items-center gap-1 font-semibold text-sun-300 hover:underline">
@@ -108,11 +112,14 @@ export default async function HomePage() {
         </div>
       </section>
 
+      )}
+
+      {content.showGuide && content.guideCards.length > 0 && (
       <section className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="quality-h">
-        <h2 id="quality-h" className="font-display text-3xl font-bold text-brand-800">Know your oil label</h2>
+        <h2 id="quality-h" className="font-display text-3xl font-bold text-brand-800">{content.guideTitle}</h2>
         <p className="mt-2 max-w-2xl text-muted">What to check on any edible oil pack before you buy.</p>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {BRAND.labelGuide.map((g) => (
+          {content.guideCards.map((g) => (
             <li key={g.title} className="rounded-2xl border border-line bg-white p-5">
               <h3 className="font-display text-lg font-bold">{g.title}</h3>
               <p className="mt-1 text-sm text-muted">{g.body}</p>
@@ -121,11 +128,14 @@ export default async function HomePage() {
         </ul>
       </section>
 
+      )}
+
+      {content.showRecipes && recipes.length > 0 && (
       <section className="bg-sun-100" aria-labelledby="recipes-h">
         <div className="mx-auto max-w-6xl px-4 py-12">
           <h2 id="recipes-h" className="font-display text-3xl font-bold text-brand-800">From our kitchen</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-3">
-            {RECIPES.map((r) => (
+            {recipes.map((r) => (
               <li key={r.slug}>
                 <Link href={`/recipes/${r.slug}`} className="block h-full rounded-2xl bg-white p-5 shadow-sm transition hover:shadow-md">
                   <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">{r.oil} · {r.time}</p>
@@ -137,6 +147,7 @@ export default async function HomePage() {
           </ul>
         </div>
       </section>
+      )}
     </>
   );
 }

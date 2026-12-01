@@ -70,6 +70,13 @@ Mock payments show a clearly labelled **TEST MODE** panel at checkout instead of
   - Secrets are never logged.
 - **Fail closed**: with `APP_ENV=production` (or `NODE_ENV=production` when `APP_ENV` is unset), mock modes and PGlite throw, and each live adapter throws if any credential it needs is missing.
 
+## Admin features
+
+- **Reports** (`/admin/reports`): date-range sales, daily chart, best sellers, payment split, GST on goods by HSN and rate; CSV downloads. GST on shipping/COD charges is not included.
+- **Website content** and **Recipes**: announcement strip, home banner, brand story, label guide cards, section on/off switches, and recipe create/edit/delete. Plain text only. This replaces editing `src/content/brand.ts`, which now only supplies the defaults.
+- **Bulk tools**: product CSV export and import (matched by SKU, "Check file" dry run, all-or-nothing, new products start hidden), a price/MRP/stock grid, and on the Orders page: pack selected, print packing slips, export selected.
+- **Team**: admins add staff and grant areas (orders, products, stock, customers, marketing, reports, content). Refunds, settings, team and the activity log are admin-only. Password changes and resets sign out existing sessions. Everyone can change their own password under **My password**.
+
 ## 4. Integrations: setup and verification
 
 ### Razorpay
@@ -119,7 +126,7 @@ Nothing has been deployed by this build.
 1. Vercel → **Add New → Project** → import the GitHub repo. Leave the framework (Next.js) and build settings at their defaults; the `vercel-build` script is used automatically.
 2. Project → **Storage → Create Database → Neon**, and connect it to the project. This adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
 3. Project → **Settings → Environment Variables**: add `APP_ENV=staging`, `AUTH_SECRET`, `CRON_SECRET`, `PAYMENTS_MODE=mock`, `RAZORPAY_WEBHOOK_SECRET`, `SHIPPING_MODE=mock`, `SHIPROCKET_WEBHOOK_TOKEN`, `EMAIL_MODE=mock`, `UPLOADS_MODE=disabled`, `SEED_DEMO=true`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
-4. Redeploy. On each build, `scripts/vercel-setup.ts` applies migrations, keeps the demo catalogue in place, and creates or updates the admin.
+4. Redeploy. On each build, `scripts/vercel-setup.ts` applies migrations, keeps the demo catalogue in place, and creates the admin if it does not exist. It never overwrites an existing password; to force a reset from `ADMIN_PASSWORD`, set `ADMIN_PASSWORD_RESET=true` for one deploy, then remove it.
 5. Share the production URL (`<project>.vercel.app`). Preview-branch URLs are behind Vercel login by default.
 
 Every push to `master` redeploys automatically. Customer data entered by reviewers persists in Neon until you reset that database.

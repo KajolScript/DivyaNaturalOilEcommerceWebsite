@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { desc, eq, ilike, or, sql } from "drizzle-orm";
 import { markMessageHandledAction, setUserActiveAction } from "@/app/admin/actions";
 import { Flash, inputCls, PageHeader, Panel, Table } from "@/components/admin/ui";
@@ -9,6 +10,7 @@ import { formatINR } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 
 export default async function AdminCustomers({ searchParams }: { searchParams: Promise<{ q?: string; ok?: string; error?: string }> }) {
+  await requirePermissionPage("customers");
   const sp = await searchParams;
   const q = sp.q?.trim().slice(0, 80);
   const t = q ? `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%` : null;

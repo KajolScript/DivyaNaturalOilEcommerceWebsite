@@ -110,6 +110,10 @@ export const users = pgTable(
     phone: text("phone"),
     role: userRole("role").notNull().default("customer"),
     isActive: boolean("is_active").notNull().default(true),
+    /** Areas a "staff" user may use (see lib/authz-pure.ts). Admins have everything. */
+    permissions: jsonb("permissions").$type<string[]>(),
+    /** Bumped on password change / reset so existing sessions stop working. */
+    sessionVersion: integer("session_version").notNull().default(0),
     ...timestamps,
   },
   (t) => [uniqueIndex("users_email_unique").on(sql`lower(${t.email})`)],
@@ -658,6 +662,23 @@ export const contactMessages = pgTable("contact_messages", {
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 
+export const recipes = pgTable("recipes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  oil: text("oil").notNull(),
+  productSlug: text("product_slug"),
+  time: text("cook_time").notNull(),
+  serves: text("serves").notNull(),
+  intro: text("intro").notNull(),
+  ingredients: jsonb("ingredients").$type<string[]>().notNull(),
+  steps: jsonb("steps").$type<string[]>().notNull(),
+  isPublished: boolean("is_published").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  ...timestamps,
+});
+
+export type RecipeRow = typeof recipes.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Product = typeof products.$inferSelect;
 export type ProductVariant = typeof productVariants.$inferSelect;

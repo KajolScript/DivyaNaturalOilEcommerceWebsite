@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -12,6 +13,7 @@ export const metadata = { title: "Invoice" };
 
 /** Printable invoice. GST identity comes from Admin → Settings; nothing is invented. */
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  await requirePermissionPage("orders");
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) notFound();
   const o = await db().query.orders.findFirst({ where: eq(orders.id, id) });

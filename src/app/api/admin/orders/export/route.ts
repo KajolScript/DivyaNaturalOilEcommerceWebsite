@@ -1,6 +1,6 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { requireRole, STAFF } from "@/lib/authz";
+import { requirePermission } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { orders, orderStatus } from "@/lib/db/schema";
 import { errorResponse } from "@/lib/http";
@@ -12,10 +12,12 @@ export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   try {
-    await requireRole(STAFF);
+    await requirePermission("orders");
     const url = new URL(req.url);
     const status = orderStatus.enumValues.find((s) => s === url.searchParams.get("status"));
-    const rows = await db().select().from(orders).where(status ? eq(orders.status, status) : undefined).orderBy(desc(orders.placedAt)).limit(10_000);
+    const ids = url.searchParams.getAll("ids").filter((i) => /^[0-9a-f-]{36}$/i.test(i)).slice(0, 500);
+    const where = ids.length ? inArray(orders.id, ids) : status ? eq(orders.status, status) : undefined;
+    const rows = await db().select().from(orders).where(where).orderBy(desc(orders.placedAt)).limit(10_000);
     const header = ["order_number", "placed_at", "status", "payment_method", "payment_status", "customer_name", "email", "phone", "city", "state", "pincode", "subtotal", "discount", "shipping", "cod_fee", "gst_included", "total", "coupon"];
     const lines = rows.map((o) =>
       [

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { POLICY_SLUGS } from "@/content/policies";
-import { RECIPES } from "@/content/recipes";
+import { publishedRecipes } from "@/lib/content";
 import { db } from "@/lib/db";
 import { products } from "@/lib/db/schema";
 import { siteUrl } from "@/lib/env";
@@ -19,7 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticPages,
     ...live.map((p) => ({ url: `${base}/products/${p.slug}`, lastModified: p.updatedAt, changeFrequency: "weekly" as const })),
-    ...RECIPES.map((r) => ({ url: `${base}/recipes/${r.slug}` })),
+    ...(await publishedRecipes()).map((r) => ({ url: `${base}/recipes/${r.slug}`, lastModified: r.updatedAt })),
     ...POLICY_SLUGS.map((s) => ({ url: `${base}/policies/${s}`, changeFrequency: "yearly" as const })),
   ];
 }

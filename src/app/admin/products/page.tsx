@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { asc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { Flash, PageHeader, Table } from "@/components/admin/ui";
@@ -8,6 +9,7 @@ import { categories, inventory, products, productVariants } from "@/lib/db/schem
 import { formatINR } from "@/lib/money";
 
 export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  await requirePermissionPage("catalog");
   const sp = await searchParams;
   const rows = await db()
     .select({

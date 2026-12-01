@@ -12,12 +12,17 @@ const LINKS = [
   { href: "/track", label: "Track Order" },
 ];
 
-export function Header({ demo, staging = false }: { demo: boolean; staging?: boolean }) {
+export function Header({ demo, staging = false, announcement }: { demo: boolean; staging?: boolean; announcement?: { text: string; link: string } }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-ivory/95 backdrop-blur">
       {staging && (
         <p className="bg-ink px-4 py-1.5 text-center text-xs font-semibold text-white">
           Preview site for review — payments and shipping are in test mode. No real orders are placed.
+        </p>
+      )}
+      {announcement?.text && (
+        <p className="bg-brand-700 px-4 py-1.5 text-center text-xs font-semibold text-white">
+          {announcement.link ? <a href={announcement.link} className="underline">{announcement.text}</a> : announcement.text}
         </p>
       )}
       {demo && (

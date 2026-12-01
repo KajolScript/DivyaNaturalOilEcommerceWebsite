@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getRecipe, RECIPES } from "@/content/recipes";
+import { getProductBySlug } from "@/lib/catalog";
+import { getPublishedRecipe, publishedRecipes } from "@/lib/content";
 import { siteUrl } from "@/lib/env";
 
 type Params = Promise<{ slug: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const r = getRecipe((await params).slug);
+  const r = await getPublishedRecipe((await params).slug);
   return r ? { title: r.title, description: r.intro, alternates: { canonical: `/recipes/${r.slug}` } } : {};
 }
 
 export default async function RecipePage({ params }: { params: Params }) {
-  const r = getRecipe((await params).slug);
+  const r = await getPublishedRecipe((await params).slug);
   if (!r) notFound();
+  const [others, product] = await Promise.all([publishedRecipes(7), r.productSlug ? getProductBySlug(r.productSlug) : null]);
   const ld = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Recipe",
@@ -41,11 +43,13 @@ export default async function RecipePage({ params }: { params: Params }) {
           <ol className="mt-3 list-decimal space-y-3 pl-5">{r.steps.map((s) => <li key={s}>{s}</li>)}</ol>
         </section>
       </div>
-      <p className="mt-10 rounded-2xl bg-sun-100 p-4">
-        Cooking with {r.oil.toLowerCase()}? <Link href={`/products/${r.productSlug}`} className="font-semibold text-brand-800 underline">See it in our shop</Link>.
-      </p>
+      {product && (
+        <p className="mt-10 rounded-2xl bg-sun-100 p-4">
+          Cooking with {r.oil.toLowerCase()}? <Link href={`/products/${product.slug}`} className="font-semibold text-brand-800 underline">See it in our shop</Link>.
+        </p>
+      )}
       <nav aria-label="More recipes" className="mt-8 text-sm">
-        More: {RECIPES.filter((x) => x.slug !== r.slug).map((x, i) => (
+        More: {others.filter((x) => x.slug !== r.slug).map((x, i) => (
           <span key={x.slug}>{i > 0 && " · "}<Link href={`/recipes/${x.slug}`} className="text-brand-700 underline">{x.title}</Link></span>
         ))}
       </nav>

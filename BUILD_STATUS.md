@@ -18,6 +18,8 @@ Resume point for the build. Keep short; tick items as they pass checks.
 - [x] 5 Tests: 43 unit/integration (Vitest + PGlite), 15 Playwright smoke (desktop + mobile); README
 - [x] Final (2026-11-30): lint ✓ typecheck ✓ test ✓ build ✓ e2e ✓
 
+- [x] Admin upgrades (2026-12-01): reports/GST, content + recipe editor (migrations 0002, 0003), bulk CSV/grid/order actions/packing slips, team permissions, password change, activity log. lint ✓ typecheck ✓ 55 tests ✓ build ✓ 16 e2e ✓.
+
 ## Outstanding (external)
 - Live credentials and sandbox verification for Razorpay, Shiprocket, Resend, Cloudinary, Neon.
-- Real catalogue, label data, business/legal settings, reviewed policies. Not deployed.
+- Real catalogue, label data, business/legal settings, reviewed policies. Client preview (staging, mock integrations) is on Vercel + Neon.

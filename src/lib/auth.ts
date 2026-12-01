@@ -11,7 +11,10 @@ import { loginSchema } from "@/lib/validation";
 
 declare module "next-auth" {
   interface Session {
-    user: { id: string } & DefaultSession["user"];
+    user: { id: string; sv: number } & DefaultSession["user"];
+  }
+  interface User {
+    sv?: number;
   }
 }
 
@@ -51,17 +54,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
         const user = await db().query.users.findFirst({ where: sql`lower(${users.email}) = ${email}` });
         const ok = await bcrypt.compare(password, user?.passwordHash ?? (await getDummyHash()));
         if (!user || !user.passwordHash || !ok || !user.isActive) return null;
-        return { id: user.id, email: user.email, name: user.name };
+        return { id: user.id, email: user.email, name: user.name, sv: user.sessionVersion };
       },
     }),
   ],
   callbacks: {
     jwt({ token, user }) {
-      if (user?.id) token.sub = user.id;
+      if (user?.id) {
+        token.sub = user.id;
+        token.sv = user.sv ?? 0;
+      }
       return token;
     },
     session({ session, token }) {
       if (token.sub) session.user.id = token.sub;
+      session.user.sv = typeof token.sv === "number" ? token.sv : 0;
       return session;
     },
   },

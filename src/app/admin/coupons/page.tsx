@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { desc } from "drizzle-orm";
 import { saveCouponAction } from "@/app/admin/actions";
 import { Flash, inputCls, PageHeader, Panel } from "@/components/admin/ui";
@@ -33,6 +34,7 @@ function CouponForm({ c }: { c?: Coupon }) {
 }
 
 export default async function AdminCoupons({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  await requirePermissionPage("marketing");
   const [sp, list] = await Promise.all([searchParams, db().select().from(coupons).orderBy(desc(coupons.createdAt))]);
   return (
     <>

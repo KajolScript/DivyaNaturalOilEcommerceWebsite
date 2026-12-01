@@ -18,7 +18,7 @@ import { getSettings, saveSettings, storeSettingsSchema } from "@/lib/settings";
 import { verifyUploadedImage } from "@/lib/uploads/cloudinary";
 import { slugify } from "@/lib/utils";
 import { processRazorpayEvent, processShiprocketEvent, finishWebhook, type ShiprocketWebhook } from "@/lib/webhooks";
-import { adminAction, staff } from "./_lib";
+import { adminAction } from "./_lib";
 
 const uuid = z.string().uuid();
 const str = (max: number) => z.string().trim().max(max);
@@ -42,7 +42,7 @@ function parseLines(text: string | null | undefined) {
 }
 
 /* ------------------------------------------------------------------ orders */
-const _markPacked = adminAction(staff, async (form, user) => {
+const _markPacked = adminAction("orders", async (form, user) => {
   const d = z
     .object({ orderId: uuid, lengthCm: intField(1, 200).optional(), breadthCm: intField(1, 200).optional(), heightCm: intField(1, 200).optional(), weightGrams: intField(1, 100_000).optional() })
     .parse(fd(form));
@@ -53,7 +53,7 @@ const _markPacked = adminAction(staff, async (form, user) => {
 });
 export async function markPackedAction(form: FormData) { return _markPacked(form); }
 
-const _retryShipment = adminAction(staff, async (form, user) => {
+const _retryShipment = adminAction("orders", async (form, user) => {
   const orderId = uuid.parse(form.get("orderId"));
   await resetShipmentForRetry(orderId, user.id);
   await runJobs({ types: ["create_shipment"], limit: 5 });
@@ -61,7 +61,7 @@ const _retryShipment = adminAction(staff, async (form, user) => {
 });
 export async function retryShipmentAction(form: FormData) { return _retryShipment(form); }
 
-const _resumeShipment = adminAction(staff, async (form, user) => {
+const _resumeShipment = adminAction("orders", async (form, user) => {
   const orderId = uuid.parse(form.get("orderId"));
   await enqueueJob(db(), "create_shipment", { orderId }, { dedupeKey: `ship:resume:${orderId}:${Date.now()}` });
   await audit({ action: "shipment.resume", entityType: "order", entityId: orderId, actorUserId: user.id });
@@ -70,19 +70,19 @@ const _resumeShipment = adminAction(staff, async (form, user) => {
 });
 export async function resumeShipmentAction(form: FormData) { return _resumeShipment(form); }
 
-const _cancelShipment = adminAction(staff, async (form, user) => {
+const _cancelShipment = adminAction("orders", async (form, user) => {
   await cancelShipment(uuid.parse(form.get("orderId")), user.id);
   return "Shipment cancelled";
 });
 export async function cancelShipmentAction(form: FormData) { return _cancelShipment(form); }
 
-const _syncShipment = adminAction(staff, async (form) => {
+const _syncShipment = adminAction("orders", async (form) => {
   await syncShipment({ orderId: uuid.parse(form.get("orderId")) });
   return "Tracking synced";
 });
 export async function syncShipmentAction(form: FormData) { return _syncShipment(form); }
 
-const _cancelOrder = adminAction(staff, async (form, user) => {
+const _cancelOrder = adminAction("orders", async (form, user) => {
   const d = z.object({ orderId: uuid, reason: str(200).min(3) }).parse(fd(form));
   await cancelOrder(d.orderId, d.reason, user.id);
   return "Order cancelled";
@@ -96,14 +96,14 @@ const _refund = adminAction(ADMIN_ONLY, async (form, user) => {
 });
 export async function refundAction(form: FormData) { return _refund(form); }
 
-const _receiveRto = adminAction(staff, async (form, user) => {
+const _receiveRto = adminAction("orders", async (form, user) => {
   const d = z.object({ orderId: uuid, restock: checkbox }).parse(fd(form));
   await receiveRto(d.orderId, user.id, d.restock);
   return "RTO marked received";
 });
 export async function receiveRtoAction(form: FormData) { return _receiveRto(form); }
 
-const _clearAttention = adminAction(staff, async (form, user) => {
+const _clearAttention = adminAction("orders", async (form, user) => {
   const orderId = uuid.parse(form.get("orderId"));
   await db().execute(sql`UPDATE orders SET needs_attention = false, attention_reason = NULL WHERE id = ${orderId}`);
   await audit({ action: "order.attention_cleared", entityType: "order", entityId: orderId, actorUserId: user.id });
@@ -111,7 +111,7 @@ const _clearAttention = adminAction(staff, async (form, user) => {
 });
 export async function clearAttentionAction(form: FormData) { return _clearAttention(form); }
 
-const _updateReturn = adminAction(staff, async (form, user) => {
+const _updateReturn = adminAction("orders", async (form, user) => {
   const d = z.object({ returnId: uuid, status: z.enum(["approved", "rejected", "received", "refunded", "closed"]), note: optStr(500), restock: checkbox }).parse(fd(form));
   await updateReturn(d.returnId, d.status, user.id, d.note ?? undefined, d.restock);
   return `Return ${d.status}`;
@@ -159,7 +159,7 @@ function productValues(d: z.infer<typeof productSchema>) {
   };
 }
 
-const _createProduct = adminAction(ADMIN_ONLY, async (form, user) => {
+const _createProduct = adminAction("catalog", async (form, user) => {
   const d = productSchema.parse(fd(form));
   const [p] = await db().insert(products).values(productValues(d)).returning({ id: products.id });
   await audit({ action: "product.created", entityType: "product", entityId: p!.id, actorUserId: user.id });
@@ -168,7 +168,7 @@ const _createProduct = adminAction(ADMIN_ONLY, async (form, user) => {
 }, "/admin/products");
 export async function createProductAction(form: FormData) { return _createProduct(form); }
 
-const _updateProduct = adminAction(ADMIN_ONLY, async (form, user) => {
+const _updateProduct = adminAction("catalog", async (form, user) => {
   const id = uuid.parse(form.get("id"));
   const d = productSchema.parse(fd(form));
   await db().update(products).set(productValues(d)).where(eq(products.id, id));
@@ -193,7 +193,7 @@ const variantSchema = z.object({
   isActive: checkbox,
 });
 
-const _saveVariant = adminAction(ADMIN_ONLY, async (form, user) => {
+const _saveVariant = adminAction("catalog", async (form, user) => {
   const variantId = form.get("variantId");
   const d = variantSchema.parse(fd(form));
   if (d.price <= 0 || d.price > d.mrp) throw new z.ZodError([{ code: "custom", path: ["price"], message: "Price must be > 0 and ≤ MRP", input: d.price }]);
@@ -212,7 +212,7 @@ const _saveVariant = adminAction(ADMIN_ONLY, async (form, user) => {
 });
 export async function saveVariantAction(form: FormData) { return _saveVariant(form); }
 
-const _addImage = adminAction(ADMIN_ONLY, async (form, user) => {
+const _addImage = adminAction("catalog", async (form, user) => {
   const d = z.object({ productId: uuid, publicId: z.string().max(300).optional(), url: z.string().max(500).optional(), alt: str(160).min(3, "Add alt text describing the image") }).parse(fd(form));
   let url: string;
   let publicId: string | null = null;
@@ -236,7 +236,7 @@ const _addImage = adminAction(ADMIN_ONLY, async (form, user) => {
 });
 export async function addImageAction(form: FormData) { return _addImage(form); }
 
-const _deleteImage = adminAction(ADMIN_ONLY, async (form, user) => {
+const _deleteImage = adminAction("catalog", async (form, user) => {
   const id = uuid.parse(form.get("imageId"));
   const [img] = await db().delete(productImages).where(eq(productImages.id, id)).returning();
   if (img) await audit({ action: "image.removed", entityType: "product", entityId: img.productId, actorUserId: user.id });
@@ -244,7 +244,7 @@ const _deleteImage = adminAction(ADMIN_ONLY, async (form, user) => {
 });
 export async function deleteImageAction(form: FormData) { return _deleteImage(form); }
 
-const _saveCategory = adminAction(ADMIN_ONLY, async (form) => {
+const _saveCategory = adminAction("catalog", async (form) => {
   const d = z.object({ id: z.string().optional(), name: str(80).min(2), slug: str(80).optional(), description: optStr(300), sortOrder: intField(0, 1000).default(0), isActive: checkbox }).parse(fd(form));
   const values = { name: d.name, slug: slugify(d.slug || d.name), description: d.description, sortOrder: d.sortOrder, isActive: d.isActive };
   if (d.id) await db().update(categories).set(values).where(eq(categories.id, uuid.parse(d.id)));
@@ -254,7 +254,7 @@ const _saveCategory = adminAction(ADMIN_ONLY, async (form) => {
 }, "/admin/categories");
 export async function saveCategoryAction(form: FormData) { return _saveCategory(form); }
 
-const _adjustStock = adminAction(staff, async (form, user) => {
+const _adjustStock = adminAction("inventory", async (form, user) => {
   const d = z.object({ variantId: uuid, delta: z.coerce.number().int().min(-100_000).max(100_000).refine((v) => v !== 0, "Enter a non-zero change"), reason: z.enum(["restock", "adjustment"]), note: optStr(200), lowStockThreshold: intField(0, 10_000).optional() }).parse(fd(form));
   const onHand = await db().transaction((tx) => adjustStock(tx, d.variantId, d.delta, d.reason, user.id, d.note ?? undefined));
   if (d.lowStockThreshold !== undefined) await db().update(inventory).set({ lowStockThreshold: d.lowStockThreshold }).where(eq(inventory.variantId, d.variantId));
@@ -263,7 +263,7 @@ const _adjustStock = adminAction(staff, async (form, user) => {
 export async function adjustStockAction(form: FormData) { return _adjustStock(form); }
 
 /* ------------------------------------------------------------------ marketing & moderation */
-const _saveCoupon = adminAction(ADMIN_ONLY, async (form, user) => {
+const _saveCoupon = adminAction("marketing", async (form, user) => {
   const d = z
     .object({
       id: z.string().optional(),
@@ -299,7 +299,7 @@ const _saveCoupon = adminAction(ADMIN_ONLY, async (form, user) => {
 }, "/admin/coupons");
 export async function saveCouponAction(form: FormData) { return _saveCoupon(form); }
 
-const _moderateReview = adminAction(staff, async (form, user) => {
+const _moderateReview = adminAction("marketing", async (form, user) => {
   const d = z.object({ reviewId: uuid, status: z.enum(["approved", "rejected"]) }).parse(fd(form));
   await db().update(reviews).set({ status: d.status }).where(eq(reviews.id, d.reviewId));
   await audit({ action: `review.${d.status}`, entityType: "review", entityId: d.reviewId, actorUserId: user.id });
@@ -308,7 +308,7 @@ const _moderateReview = adminAction(staff, async (form, user) => {
 }, "/admin/reviews");
 export async function moderateReviewAction(form: FormData) { return _moderateReview(form); }
 
-const _markMessage = adminAction(staff, async (form) => {
+const _markMessage = adminAction("customers", async (form) => {
   await db().update(contactMessages).set({ handled: true }).where(eq(contactMessages.id, uuid.parse(form.get("id"))));
   return "Marked handled";
 }, "/admin/customers");
@@ -317,7 +317,7 @@ export async function markMessageHandledAction(form: FormData) { return _markMes
 const _setUserActive = adminAction(ADMIN_ONLY, async (form, user) => {
   const d = z.object({ userId: uuid, active: checkbox }).parse(fd(form));
   if (d.userId === user.id) throw new Error("You cannot deactivate yourself");
-  await db().update(users).set({ isActive: d.active }).where(eq(users.id, d.userId));
+  await db().update(users).set({ isActive: d.active }).where(and(eq(users.id, d.userId), eq(users.role, "customer")));
   await audit({ action: d.active ? "user.activated" : "user.deactivated", entityType: "user", entityId: d.userId, actorUserId: user.id });
   return d.active ? "Customer re-activated" : "Customer deactivated";
 }, "/admin/customers");
@@ -362,25 +362,25 @@ const _saveSettings = adminAction(ADMIN_ONLY, async (form, user) => {
 }, "/admin/settings");
 export async function saveSettingsAction(form: FormData) { return _saveSettings(form); }
 
-const _runJobsNow = adminAction(staff, async () => {
+const _runJobsNow = adminAction("orders", async () => {
   const r = await runJobs({ limit: 25 });
   return `Jobs: ${r.done} done, ${r.failed} failed of ${r.claimed}`;
 }, "/admin/operations");
 export async function runJobsNowAction(form: FormData) { return _runJobsNow(form); }
 
-const _reconcile = adminAction(staff, async () => {
+const _reconcile = adminAction("orders", async () => {
   const r = await reconcilePendingPayments({ olderThanMinutes: 0 });
   return `Checked ${r.checked}: ${r.paid} paid, ${r.expired} expired, ${r.errors} errors`;
 }, "/admin/operations");
 export async function reconcileNowAction(form: FormData) { return _reconcile(form); }
 
-const _retryJob = adminAction(staff, async (form) => {
+const _retryJob = adminAction("orders", async (form) => {
   await retryJob(uuid.parse(form.get("jobId")));
   return "Job re-queued";
 }, "/admin/operations");
 export async function retryJobAction(form: FormData) { return _retryJob(form); }
 
-const _reprocessWebhook = adminAction(staff, async (form) => {
+const _reprocessWebhook = adminAction("orders", async (form) => {
   const id = uuid.parse(form.get("webhookId"));
   const w = await db().query.webhookEvents.findFirst({ where: eq(webhookEvents.id, id) });
   if (!w) throw new Error("Webhook not found");

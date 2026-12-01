@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { asc, eq } from "drizzle-orm";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,7 +9,6 @@ import { ImageUploader } from "@/components/admin/image-uploader";
 import { ProductForm } from "@/components/admin/product-form";
 import { Flash, inputCls, PageHeader, Panel } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
-import { ADMIN_ONLY, requireStaffPage } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { categories, inventory, productImages, products, productVariants, type ProductVariant } from "@/lib/db/schema";
 import { paiseToRupeeString } from "@/lib/money";
@@ -49,7 +49,7 @@ function VariantForm({ productId, v, returnTo }: { productId: string; v?: Produc
 }
 
 export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; error?: string }> }) {
-  await requireStaffPage(ADMIN_ONLY);
+  await requirePermissionPage("catalog");
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   if (!z.string().uuid().safeParse(id).success) notFound();
   const p = await db().query.products.findFirst({ where: eq(products.id, id) });

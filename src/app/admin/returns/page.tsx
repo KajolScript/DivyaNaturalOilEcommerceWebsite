@@ -1,3 +1,4 @@
+import { requirePermissionPage } from "@/lib/authz";
 import { desc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { updateReturnAction } from "@/app/admin/actions";
@@ -8,6 +9,7 @@ import { orders, returns, shipments } from "@/lib/db/schema";
 import { formatDate } from "@/lib/utils";
 
 export default async function AdminReturns({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+  await requirePermissionPage("orders");
   const sp = await searchParams;
   const [rets, rto] = await Promise.all([
     db().select({ r: returns, orderNumber: orders.orderNumber, orderId: orders.id }).from(returns).innerJoin(orders, eq(orders.id, returns.orderId)).orderBy(desc(returns.createdAt)).limit(100),
